@@ -1,50 +1,64 @@
-import { UtensilsCrossed } from "lucide-react";
-import { useGetHealthQuery } from "./redux/api/baseApi";
+import {
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+import Login from "./pages/Login";
+import AdminDashboard from "./pages/AdminDashboard";
+import WaiterDashboard from "./pages/WaiterDashboard";
+import KitchenDashboard from "./pages/KitchenDashboard";
+
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
-  const { data, isLoading, isError } = useGetHealthQuery();
-
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-      <div className="text-center p-6">
+    <Routes>
+      <Route
+        path="/"
+        element={<Navigate to="/login" replace />}
+      />
 
-        <UtensilsCrossed
-          size={60}
-          className="text-orange-500 mx-auto mb-5"
+      <Route path="/login" element={<Login />} />
+
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["admin"]} />
+        }
+      >
+        <Route
+          path="/admin/dashboard"
+          element={<AdminDashboard />}
         />
+      </Route>
 
-        <h1 className="text-4xl font-bold text-white">
-          Smart Restaurant
-        </h1>
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["waiter"]} />
+        }
+      >
+        <Route
+          path="/waiter/dashboard"
+          element={<WaiterDashboard />}
+        />
+      </Route>
 
-        <p className="text-gray-400 mt-3">
-          Restaurant Management System
-        </p>
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["kitchen"]} />
+        }
+      >
+        <Route
+          path="/kitchen/dashboard"
+          element={<KitchenDashboard />}
+        />
+      </Route>
 
-        <p className="text-green-400 mt-6">
-          Frontend Setup Successful
-        </p>
-
-        {isLoading && (
-          <p className="text-yellow-400 mt-2">
-            Connecting to backend...
-          </p>
-        )}
-
-        {isError && (
-          <p className="text-red-400 mt-2">
-            Backend Connection Failed
-          </p>
-        )}
-
-        {data?.success && (
-          <p className="text-green-400 mt-2">
-            Backend Connected Successfully
-          </p>
-        )}
-
-      </div>
-    </div>
+      <Route
+        path="*"
+        element={<Navigate to="/login" replace />}
+      />
+    </Routes>
   );
 }
 
