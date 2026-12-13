@@ -3,19 +3,58 @@ import {
   fetchBaseQuery,
 } from "@reduxjs/toolkit/query/react";
 
-export const baseApi = createApi({
-  reducerPath: "api",
-
-  baseQuery: fetchBaseQuery({
-    baseUrl: import.meta.env.VITE_API_URL,
-    credentials: "include",
-  }),
-
-  endpoints: (builder) => ({
-    getHealth: builder.query({
-      query: () => "/health",
-    }),
-  }),
+const rawBaseQuery = fetchBaseQuery({
+  baseUrl: import.meta.env.VITE_API_URL,
+  credentials: "include",
 });
 
-export const { useGetHealthQuery } = baseApi;
+const EXCLUDED_REFRESH_ENDPOINTS = [
+  "/auth/login",
+  "/auth/logout",
+  "/auth/refresh",
+];
+
+let refreshPromise = null;
+
+const getRequestUrl = (args) =>
+  typeof args === "string" ? args : args?.url || "";
+
+const baseQueryWithReauth = async (args, api, extraOptions) => {
+  let result = await rawBaseQuery(args, api, extraOptions);
+
+  const url = getRequestUrl(args);
+  const isExcluded = EXCLUDED_REFRESH_ENDPOINTS.some((endpoint) =>
+    url.includes(endpoint)
+  );
+
+  if (result.error && result.error.status === 401 && !isExcluded) {
+    if (!refreshPromise) {
+      refreshPromise = (async () => {
+        try {
+          return await rawBaseQuery(
+            { url: "/auth/refresh", method: "POST" },
+            api,
+            extraOptions
+          );
+        } finally {
+          refreshPromise = null;
+        }
+      })();
+    }
+
+    const refreshResult = await refreshPromise;
+
+    if (!refreshResult.error) {
+      result = await rawBaseQuery(args, api, extraOptions);
+    }
+  }
+
+  return result;
+};
+
+export const baseApi = createApi({
+  reducerPath: "api",
+  baseQuery: baseQueryWithReauth,
+  tagTypes: ["Auth", "Staff"],
+  endpoints: () => ({}),
+});

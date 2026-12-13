@@ -1,50 +1,110 @@
-import { UtensilsCrossed } from "lucide-react";
-import { useGetHealthQuery } from "./redux/api/baseApi";
+import {
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+import Login from "./pages/Login";
+import WaiterDashboard from "./pages/WaiterDashboard";
+import KitchenDashboard from "./pages/KitchenDashboard";
+
+import ProtectedRoute from "./components/ProtectedRoute";
+import AdminLayout from "./layouts/AdminLayout";
+
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import LiveTables from "./pages/admin/LiveTables";
+import MenuManagement from "./pages/admin/MenuManagement";
+import Categories from "./pages/admin/Categories";
+import OrderManagement from "./pages/admin/OrderManagement";
+import Kitchen from "./pages/admin/Kitchen";
+import StaffManagement from "./pages/admin/StaffManagement";
+import BillingPayments from "./pages/admin/BillingPayments";
+import Reports from "./pages/admin/Reports";
+import RestaurantSettings from "./pages/admin/RestaurantSettings";
 
 function App() {
-  const { data, isLoading, isError } = useGetHealthQuery();
-
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-      <div className="text-center p-6">
+    <Routes>
+      {/* Public Routes */}
+      <Route
+        path="/"
+        element={<Navigate to="/login" replace />}
+      />
 
-        <UtensilsCrossed
-          size={60}
-          className="text-orange-500 mx-auto mb-5"
+      <Route
+        path="/login"
+        element={<Login />}
+      />
+
+      {/* Admin Protected Routes */}
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["admin"]} />
+        }
+      >
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            index
+            element={<Navigate to="dashboard" replace />}
+          />
+
+          <Route path="dashboard" element={<AdminDashboard />} />
+
+          <Route path="tables" element={<LiveTables />} />
+
+          <Route path="menu" element={<MenuManagement />} />
+
+          <Route path="categories" element={<Categories />} />
+
+          <Route path="orders" element={<OrderManagement />} />
+
+          <Route path="kitchen" element={<Kitchen />} />
+
+          <Route path="staff" element={<StaffManagement />} />
+
+          <Route path="billing" element={<BillingPayments />} />
+
+          <Route path="reports" element={<Reports />} />
+
+          <Route path="settings" element={<RestaurantSettings />} />
+
+          <Route
+            path="*"
+            element={<Navigate to="/admin/dashboard" replace />}
+          />
+        </Route>
+      </Route>
+
+      {/* Waiter Protected Routes */}
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["waiter"]} />
+        }
+      >
+        <Route
+          path="/waiter/dashboard"
+          element={<WaiterDashboard />}
         />
+      </Route>
 
-        <h1 className="text-4xl font-bold text-white">
-          Smart Restaurant
-        </h1>
+      {/* Kitchen Protected Routes */}
+      <Route
+        element={
+          <ProtectedRoute allowedRoles={["kitchen"]} />
+        }
+      >
+        <Route
+          path="/kitchen/dashboard"
+          element={<KitchenDashboard />}
+        />
+      </Route>
 
-        <p className="text-gray-400 mt-3">
-          Restaurant Management System
-        </p>
-
-        <p className="text-green-400 mt-6">
-          Frontend Setup Successful
-        </p>
-
-        {isLoading && (
-          <p className="text-yellow-400 mt-2">
-            Connecting to backend...
-          </p>
-        )}
-
-        {isError && (
-          <p className="text-red-400 mt-2">
-            Backend Connection Failed
-          </p>
-        )}
-
-        {data?.success && (
-          <p className="text-green-400 mt-2">
-            Backend Connected Successfully
-          </p>
-        )}
-
-      </div>
-    </div>
+      {/* Invalid Routes */}
+      <Route
+        path="*"
+        element={<Navigate to="/login" replace />}
+      />
+    </Routes>
   );
 }
 
