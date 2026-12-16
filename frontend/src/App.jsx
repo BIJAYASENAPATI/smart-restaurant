@@ -7,6 +7,8 @@ import {
 import Login from "./pages/Login";
 import WaiterDashboard from "./pages/WaiterDashboard";
 import KitchenDashboard from "./pages/KitchenDashboard";
+import JoinTable from "./pages/customer/JoinTable";
+import CustomerMenu from "./pages/customer/CustomerMenu";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminLayout from "./layouts/AdminLayout";
@@ -34,6 +36,16 @@ function App() {
       <Route
         path="/login"
         element={<Login />}
+      />
+
+      <Route
+        path="/table/:qrToken"
+        element={<JoinTable />}
+      />
+
+      <Route
+        path="/customer/menu"
+        element={<CustomerMenu />}
       />
 
       {/* Admin Protected Routes */}
