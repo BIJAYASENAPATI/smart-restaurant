@@ -9,8 +9,12 @@ import WaiterDashboard from "./pages/WaiterDashboard";
 import KitchenDashboard from "./pages/KitchenDashboard";
 import JoinTable from "./pages/customer/JoinTable";
 import CustomerMenu from "./pages/customer/CustomerMenu";
+import FoodDetails from "./pages/customer/FoodDetails";
+import Cart from "./pages/customer/Cart";
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import GuestProtectedRoute from "./components/customer/GuestProtectedRoute";
+import CustomerLayout from "./components/customer/CustomerLayout";
 import AdminLayout from "./layouts/AdminLayout";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -45,8 +49,16 @@ function App() {
 
       <Route
         path="/customer/menu"
-        element={<CustomerMenu />}
+        element={<Navigate to="/menu" replace />}
       />
+
+      <Route element={<GuestProtectedRoute />}>
+        <Route element={<CustomerLayout />}>
+          <Route path="/menu" element={<CustomerMenu />} />
+          <Route path="/menu/:id" element={<FoodDetails />} />
+          <Route path="/cart" element={<Cart />} />
+        </Route>
+      </Route>
 
       {/* Admin Protected Routes */}
       <Route

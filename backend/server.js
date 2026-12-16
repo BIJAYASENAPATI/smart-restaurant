@@ -9,6 +9,7 @@ const categoryRouter = require("./router/categoryRouter");
 const menuRouter = require("./router/menuRouter");
 const tableRouter = require("./router/tableRouter");
 const sessionRouter = require("./router/sessionRouter");
+const customerMenuRouter = require("./router/customerMenuRouter");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -47,6 +48,7 @@ app.use("/api/categories", categoryRouter);
 app.use("/api/menu", menuRouter);
 app.use("/api/tables", tableRouter);
 app.use("/api/sessions", sessionRouter);
+app.use("/api/customer", customerMenuRouter);
 
 // Global error handler
 app.use((error, req, res, next) => {

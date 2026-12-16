@@ -1,93 +1,132 @@
-import { CheckCircle2, Users, UtensilsCrossed } from "lucide-react";
-import { useGetSessionQuery } from "../../redux/api/sessionApi";
+import { useState } from "react";
+import { Search, UtensilsCrossed } from "lucide-react";
+import {
+  useGetCustomerCategoriesQuery,
+  useGetCustomerMenuQuery,
+} from "../../redux/api/customerMenuApi";
+import CategoryFilter from "../../components/customer/CategoryFilter";
+import FoodCard from "../../components/customer/FoodCard";
+import CustomizationModal from "../../components/customer/CustomizationModal";
 
 function CustomerMenu() {
-  const guestToken = sessionStorage.getItem("guestToken");
-  const sessionId = sessionStorage.getItem("sessionId");
-  const guestName = sessionStorage.getItem("guestName");
+  const [search, setSearch] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [foodType, setFoodType] = useState("");
+  const [customizingItem, setCustomizingItem] = useState(null);
 
-  const { data, isLoading, isError } = useGetSessionQuery(
-    {
-      id: sessionId,
-      guestToken,
-    },
-    {
-      skip: !guestToken || !sessionId,
-      pollingInterval: 10000,
-    }
-  );
+  const { data: categoryData } = useGetCustomerCategoriesQuery();
 
-  if (!guestToken || !sessionId) {
-    return (
-      <div className="min-h-screen bg-orange-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl border border-orange-100 shadow-md p-6 max-w-sm w-full text-center space-y-2">
-          <UtensilsCrossed className="mx-auto text-orange-600" size={28} />
-          <p className="font-semibold text-gray-900">
-            Please scan your restaurant table QR code.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const { data, isLoading, isError, refetch } = useGetCustomerMenuQuery({
+    ...(search.trim() && { search: search.trim() }),
+    ...(categoryId && { categoryId }),
+    ...(foodType && { foodType }),
+  });
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-orange-50 flex items-center justify-center p-4 text-gray-600">
-        Loading your dining session...
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="min-h-screen bg-orange-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl border border-red-200 shadow-md p-6 max-w-sm w-full text-center space-y-2">
-          <p className="font-semibold text-red-600">
-            Unable to access your dining session.
-          </p>
-          <p className="text-sm text-gray-500">
-            Please scan your table QR code again or contact staff.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const categories = categoryData?.categories || [];
+  const menuItems = data?.menuItems || [];
 
   return (
-    <div className="min-h-screen bg-orange-50 p-4 sm:p-6">
-      <div className="max-w-2xl mx-auto space-y-5">
-        <div className="bg-white rounded-2xl border border-orange-100 shadow-sm p-6 space-y-2">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Welcome, {guestName}!
-          </h1>
+    <div className="space-y-4">
+      {/* Search */}
+      <div className="relative">
+        <Search
+          size={18}
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+        />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search dishes..."
+          className="w-full bg-white border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 shadow-sm"
+        />
+      </div>
 
-          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-            <span className="font-medium text-orange-600">
-              Table {String(data?.session?.table?.tableNumber || "").padStart(2, "0")}
-            </span>
+      {/* Veg / Non-Veg Filter */}
+      <div className="flex items-center gap-2">
+        {[
+          { key: "", label: "All Types" },
+          { key: "veg", label: "● Veg" },
+          { key: "non-veg", label: "● Non-Veg" },
+        ].map((opt) => (
+          <button
+            key={opt.label}
+            type="button"
+            onClick={() => setFoodType(opt.key)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              foodType === opt.key
+                ? "bg-gray-900 text-white"
+                : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-50"
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
 
-            <span className="inline-flex items-center gap-1.5">
-              <Users size={15} />
-              Guests joined: {data?.guestCount}
-            </span>
-          </div>
+      {/* Categories */}
+      <CategoryFilter
+        categories={categories}
+        selectedId={categoryId}
+        onSelect={setCategoryId}
+      />
 
-          <div className="inline-flex items-center gap-1.5 text-sm font-medium text-green-600 pt-1">
-            <CheckCircle2 size={16} />
-            <span>Dining session active</span>
-          </div>
+      {/* Loading Skeletons */}
+      {isLoading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="bg-white border border-gray-200 rounded-2xl h-72 animate-pulse"
+            />
+          ))}
         </div>
+      )}
 
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-          <h2 className="text-xl font-semibold text-gray-900">
-            Restaurant Menu
-          </h2>
+      {/* Error */}
+      {isError && (
+        <div className="bg-white border border-red-200 rounded-2xl p-6 text-center space-y-3">
+          <p className="text-sm font-medium text-red-600">
+            Failed to load menu items.
+          </p>
+          <button
+            type="button"
+            onClick={refetch}
+            className="px-4 py-2 rounded-xl bg-orange-600 text-white text-xs font-semibold"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
-          <p className="text-sm text-gray-500 mt-2">
-            Digital menu and cart coming in Phase 06.
+      {/* Empty */}
+      {!isLoading && !isError && menuItems.length === 0 && (
+        <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center space-y-2">
+          <UtensilsCrossed className="mx-auto text-gray-400" size={28} />
+          <p className="font-semibold text-gray-800">No dishes found</p>
+          <p className="text-xs text-gray-500">
+            Try clearing your search or selecting a different category.
           </p>
         </div>
-      </div>
+      )}
+
+      {/* Menu Grid */}
+      {!isLoading && !isError && menuItems.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {menuItems.map((item) => (
+            <FoodCard
+              key={item.id}
+              item={item}
+              onCustomize={setCustomizingItem}
+            />
+          ))}
+        </div>
+      )}
+
+      <CustomizationModal
+        item={customizingItem}
+        onClose={() => setCustomizingItem(null)}
+      />
     </div>
   );
 }
