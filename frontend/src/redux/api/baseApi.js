@@ -27,7 +27,14 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
     url.includes(endpoint)
   );
 
-  if (result.error && result.error.status === 401 && !isExcluded) {
+  const isSkippedByOption = Boolean(extraOptions?.skipStaffRefresh);
+
+  if (
+    result.error &&
+    result.error.status === 401 &&
+    !isExcluded &&
+    !isSkippedByOption
+  ) {
     if (!refreshPromise) {
       refreshPromise = (async () => {
         try {
@@ -55,6 +62,6 @@ const baseQueryWithReauth = async (args, api, extraOptions) => {
 export const baseApi = createApi({
   reducerPath: "api",
   baseQuery: baseQueryWithReauth,
-  tagTypes: ["Auth", "Staff"],
+  tagTypes: ["Auth", "Staff", "Category", "Menu", "Table", "Session"],
   endpoints: () => ({}),
 });

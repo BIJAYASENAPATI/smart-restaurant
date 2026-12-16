@@ -5,6 +5,10 @@ const cookieParser = require("cookie-parser");
 const db = require("./db/db");
 const authRouter = require("./router/authRouter");
 const staffRouter = require("./router/staffRouter");
+const categoryRouter = require("./router/categoryRouter");
+const menuRouter = require("./router/menuRouter");
+const tableRouter = require("./router/tableRouter");
+const sessionRouter = require("./router/sessionRouter");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -39,17 +43,43 @@ app.get("/api/health", (req, res) => {
 // Routes
 app.use("/api/auth", authRouter);
 app.use("/api/staff", staffRouter);
+app.use("/api/categories", categoryRouter);
+app.use("/api/menu", menuRouter);
+app.use("/api/tables", tableRouter);
+app.use("/api/sessions", sessionRouter);
 
 // Global error handler
-app.use((err, req, res, next) => {
-  console.error(err);
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error);
+  }
 
-  res.status(err.status || 500).json({
+  if (error.code === "LIMIT_FILE_SIZE") {
+    return res.status(413).json({
+      success: false,
+      message: "Image must be smaller than 5 MB",
+    });
+  }
+
+  if (error.name === "MulterError") {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid image upload",
+    });
+  }
+
+  if (error.status === 400) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+
+  console.error(error);
+
+  return res.status(500).json({
     success: false,
-    message:
-      err.status && err.status < 500
-        ? err.message
-        : "Internal server error",
+    message: "Internal server error",
   });
 });
 
