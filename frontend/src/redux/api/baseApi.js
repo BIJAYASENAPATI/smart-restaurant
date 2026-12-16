@@ -20,6 +20,25 @@ const getRequestUrl = (args) =>
   typeof args === "string" ? args : args?.url || "";
 
 const baseQueryWithReauth = async (args, api, extraOptions) => {
+  if (extraOptions?.guestAuth) {
+    const guestToken = api.getState().session?.guestToken;
+    const request = typeof args === "string" ? { url: args } : args;
+    const headers = new Headers(request.headers);
+
+    if (guestToken) {
+      headers.set("Authorization", `Bearer ${guestToken}`);
+    }
+
+    return rawBaseQuery(
+      {
+        ...request,
+        headers,
+      },
+      api,
+      extraOptions
+    );
+  }
+
   let result = await rawBaseQuery(args, api, extraOptions);
 
   const url = getRequestUrl(args);
