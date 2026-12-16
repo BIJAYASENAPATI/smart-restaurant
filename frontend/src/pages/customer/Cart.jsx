@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { ShoppingBag, Trash2 } from "lucide-react";
 import {
@@ -8,10 +9,15 @@ import {
   selectCartSubtotal,
   setOrderInstructions,
 } from "../../redux/slices/cartSlice";
+import { useCreateOrderMutation } from "../../redux/api/orderApi";
 import CartItem from "../../components/customer/CartItem";
+
+const PENDING_KEY_STORAGE = "pendingOrderIdempotencyKey";
 
 function Cart() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+
   const items = useSelector(selectCartItems);
   const cartCount = useSelector(selectCartCount);
   const subtotal = useSelector(selectCartSubtotal);
@@ -20,9 +26,54 @@ function Cart() {
   );
   const tableNumber = useSelector((state) => state.session.tableNumber);
 
+  const [createOrder, { isLoading }] = useCreateOrderMutation();
+  const [error, setError] = useState("");
+  const orderKeyRef = useRef(
+    sessionStorage.getItem(PENDING_KEY_STORAGE) || null
+  );
+
   const taxRate = 0.05;
   const tax = Math.round(subtotal * taxRate * 100) / 100;
   const total = subtotal + tax;
+
+  const handlePlaceOrder = async () => {
+    if (!items.length || isLoading) return;
+    setError("");
+
+    if (!orderKeyRef.current) {
+      orderKeyRef.current = crypto.randomUUID();
+      sessionStorage.setItem(PENDING_KEY_STORAGE, orderKeyRef.current);
+    }
+
+    try {
+      const payload = {
+        idempotencyKey: orderKeyRef.current,
+        items: items.map((item) => ({
+          menuItemId: item.menuItemId,
+          quantity: item.quantity,
+          customization: (item.customization || []).map((option) =>
+            String(option.optionId)
+          ),
+          instructions: item.instructions || "",
+        })),
+        instructions: orderInstructions || "",
+      };
+
+      const result = await createOrder(payload).unwrap();
+
+      dispatch(clearCart());
+      orderKeyRef.current = null;
+      sessionStorage.removeItem(PENDING_KEY_STORAGE);
+
+      navigate(`/orders/${result.order.id}`, {
+        replace: true,
+      });
+    } catch (err) {
+      setError(
+        err?.data?.message || "Unable to place order. Please retry."
+      );
+    }
+  };
 
   if (items.length === 0) {
     return (
@@ -68,6 +119,12 @@ function Cart() {
         </button>
       </div>
 
+      {error && (
+        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-600">
+          {error}
+        </div>
+      )}
+
       <div className="space-y-3">
         {items.map((item) => (
           <CartItem key={item.cartItemId} item={item} />
@@ -83,7 +140,7 @@ function Cart() {
           value={orderInstructions}
           onChange={(e) => dispatch(setOrderInstructions(e.target.value))}
           placeholder="Special cooking instructions..."
-          maxLength={300}
+          maxLength={500}
           className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-orange-500"
         />
       </div>
@@ -106,11 +163,11 @@ function Cart() {
 
         <button
           type="button"
-          disabled
-          title="Order placement will be enabled in Phase 07"
-          className="w-full bg-orange-600 text-white font-semibold py-3 rounded-xl text-sm opacity-80 cursor-not-allowed"
+          onClick={handlePlaceOrder}
+          disabled={isLoading}
+          className="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-60 transition-colors"
         >
-          Place Order — Phase 07
+          {isLoading ? "Placing Order..." : "Place Order"}
         </button>
       </div>
     </div>

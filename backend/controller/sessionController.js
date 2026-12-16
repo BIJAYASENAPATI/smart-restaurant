@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
+const { Op } = require("sequelize");
 const { z } = require("zod");
 const db = require("../db/db");
 
@@ -221,6 +222,35 @@ const closeSession = async (req, res, next) => {
         throw Object.assign(new Error("Session already closed"), {
           status: 409,
         });
+      }
+
+      const unfinishedOrders = await db.orders.count({
+        where: {
+          sessionId: session.id,
+          [Op.or]: [
+            {
+              orderStatus: {
+                [Op.notIn]: ["completed", "cancelled"],
+              },
+            },
+            {
+              orderStatus: {
+                [Op.ne]: "cancelled",
+              },
+              paymentStatus: {
+                [Op.ne]: "paid",
+              },
+            },
+          ],
+        },
+        transaction,
+      });
+
+      if (unfinishedOrders > 0) {
+        throw Object.assign(
+          new Error("Cannot close session with unfinished or unpaid orders"),
+          { status: 409 }
+        );
       }
 
       await session.update(
