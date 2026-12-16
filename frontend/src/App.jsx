@@ -11,6 +11,8 @@ import JoinTable from "./pages/customer/JoinTable";
 import CustomerMenu from "./pages/customer/CustomerMenu";
 import FoodDetails from "./pages/customer/FoodDetails";
 import Cart from "./pages/customer/Cart";
+import MyOrders from "./pages/customer/MyOrders";
+import OrderTracking from "./pages/customer/OrderTracking";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestProtectedRoute from "./components/customer/GuestProtectedRoute";
@@ -57,6 +59,8 @@ function App() {
           <Route path="/menu" element={<CustomerMenu />} />
           <Route path="/menu/:id" element={<FoodDetails />} />
           <Route path="/cart" element={<Cart />} />
+          <Route path="/orders" element={<MyOrders />} />
+          <Route path="/orders/:id" element={<OrderTracking />} />
         </Route>
       </Route>
 

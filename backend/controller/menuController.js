@@ -608,6 +608,18 @@ const deleteMenuItem = async (req, res, next) => {
       });
     }
 
+    const orderReferenceCount = await db.order_items.count({
+      where: { menuItemId: menuItem.id },
+    });
+
+    if (orderReferenceCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Cannot delete menu item referenced by existing orders. Mark it unavailable instead.",
+      });
+    }
+
     const oldPublicId = menuItem.imagePublicId;
 
     await menuItem.destroy();

@@ -70,15 +70,17 @@ function CustomerLayout() {
             <span>Cart</span>
           </NavLink>
 
-          <button
-            type="button"
-            disabled
-            title="Coming in Phase 07"
-            className="flex flex-col items-center justify-center gap-1 text-xs font-medium text-gray-300 cursor-not-allowed"
+          <NavLink
+            to="/orders"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-1 text-xs font-medium ${
+                isActive ? "text-orange-600" : "text-gray-500"
+              }`
+            }
           >
             <ClipboardList size={19} />
             <span>Orders</span>
-          </button>
+          </NavLink>
 
           <button
             type="button"
