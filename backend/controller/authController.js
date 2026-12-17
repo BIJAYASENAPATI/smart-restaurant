@@ -3,6 +3,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { z } = require("zod");
 const db = require("../db/db");
+const { disconnectRoom } = require("../socket/socket");
 
 const loginSchema = z.object({
   email: z.string().trim().email("Valid email is required"),
@@ -232,9 +233,21 @@ const logout = async (req, res, next) => {
     const incomingToken = req.cookies?.refreshToken;
 
     if (incomingToken) {
-      await db.refresh_tokens.destroy({
-        where: { tokenHash: hashToken(incomingToken) },
+      const tokenHash = hashToken(incomingToken);
+      const storedToken = await db.refresh_tokens.findOne({
+        where: { tokenHash },
       });
+
+      if (storedToken) {
+        const user = await db.users.findByPk(storedToken.userId);
+        await storedToken.destroy();
+
+        if (user) {
+          disconnectRoom(
+            `restaurant:${user.restaurantId}:staff-session:${tokenHash}`
+          );
+        }
+      }
     }
 
     res.clearCookie("accessToken", cookieOptions);

@@ -3,6 +3,7 @@ const QRCode = require("qrcode");
 const { Op } = require("sequelize");
 const { z } = require("zod");
 const db = require("../db/db");
+const { emitToRooms } = require("../socket/socket");
 
 const RestaurantTable = db.restaurant_tables;
 const TableSession = db.table_sessions;
@@ -68,6 +69,17 @@ const createTable = async (req, res, next) => {
       qrToken,
       status: "available",
     });
+
+    const restaurantRoom = `restaurant:${table.restaurantId}`;
+    emitToRooms(
+      [`${restaurantRoom}:admins`, `${restaurantRoom}:waiters`],
+      "table:updated",
+      {
+        tableId: table.id,
+        tableNumber: table.tableNumber,
+        status: table.status,
+      }
+    );
 
     return res.status(201).json({
       success: true,
@@ -219,6 +231,17 @@ const updateTable = async (req, res, next) => {
       await table.update(updates, { transaction });
       return table;
     });
+
+    const restaurantRoom = `restaurant:${updatedTable.restaurantId}`;
+    emitToRooms(
+      [`${restaurantRoom}:admins`, `${restaurantRoom}:waiters`],
+      "table:updated",
+      {
+        tableId: updatedTable.id,
+        tableNumber: updatedTable.tableNumber,
+        status: updatedTable.status,
+      }
+    );
 
     return res.status(200).json({
       success: true,

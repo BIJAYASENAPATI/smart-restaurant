@@ -16,6 +16,7 @@ import {
 } from "../../redux/api/authApi";
 
 import { baseApi } from "../../redux/api/baseApi";
+import SocketStatus from "../SocketStatus";
 
 function Navbar({ onMenuClick }) {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -75,6 +76,8 @@ function Navbar({ onMenuClick }) {
         </div>
 
         <div className="flex items-center gap-4">
+          <SocketStatus className="text-gray-700" />
+
           <Bell
             size={22}
             className="text-gray-600"

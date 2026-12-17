@@ -13,6 +13,7 @@ import FoodDetails from "./pages/customer/FoodDetails";
 import Cart from "./pages/customer/Cart";
 import MyOrders from "./pages/customer/MyOrders";
 import OrderTracking from "./pages/customer/OrderTracking";
+import SessionEnded from "./pages/customer/SessionEnded";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestProtectedRoute from "./components/customer/GuestProtectedRoute";
@@ -47,6 +48,11 @@ function App() {
       <Route
         path="/table/:qrToken"
         element={<JoinTable />}
+      />
+
+      <Route
+        path="/session-ended"
+        element={<SessionEnded />}
       />
 
       <Route

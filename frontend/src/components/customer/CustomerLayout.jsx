@@ -1,5 +1,6 @@
-import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useEffect } from "react";
+import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import {
   UtensilsCrossed,
   ShoppingCart,
@@ -7,11 +8,43 @@ import {
   Receipt,
 } from "lucide-react";
 import CustomerNavbar from "./CustomerNavbar";
-import { selectCartCount } from "../../redux/slices/cartSlice";
+import { clearCart, selectCartCount } from "../../redux/slices/cartSlice";
+import { clearSession } from "../../redux/slices/sessionSlice";
+import { baseApi } from "../../redux/api/baseApi";
+import { useSocket } from "../../socket/SocketProvider";
 
 function CustomerLayout() {
   const cartCount = useSelector(selectCartCount);
   const location = useLocation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const socketState = useSocket();
+  const socket = socketState?.socket;
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleSessionClosed = () => {
+      sessionStorage.removeItem("guestToken");
+      sessionStorage.removeItem("sessionId");
+      sessionStorage.removeItem("guestId");
+      sessionStorage.removeItem("guestName");
+      sessionStorage.removeItem("tableNumber");
+
+      dispatch(clearCart());
+      dispatch(clearSession());
+      dispatch(baseApi.util.resetApiState());
+      socket.disconnect();
+
+      navigate("/session-ended", { replace: true });
+    };
+
+    socket.on("session:closed", handleSessionClosed);
+
+    return () => {
+      socket.off("session:closed", handleSessionClosed);
+    };
+  }, [socket, dispatch, navigate]);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">

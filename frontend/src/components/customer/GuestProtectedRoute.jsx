@@ -1,13 +1,16 @@
 import { useEffect } from "react";
-import { Outlet } from "react-router-dom";
+import { Navigate, Outlet } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useGetSessionQuery } from "../../redux/api/sessionApi";
 import { clearSession } from "../../redux/slices/sessionSlice";
 import { clearCart } from "../../redux/slices/cartSlice";
+import SocketProvider from "../../socket/SocketProvider";
 
 function GuestProtectedRoute() {
   const dispatch = useDispatch();
-  const { guestToken, sessionId } = useSelector((state) => state.session);
+  const { guestToken, sessionId, guestId } = useSelector(
+    (state) => state.session
+  );
 
   const { data, isLoading, isError, error } = useGetSessionQuery(
     {
@@ -52,6 +55,10 @@ function GuestProtectedRoute() {
     );
   }
 
+  if (isError && (error?.status === 401 || error?.status === 403)) {
+    return <Navigate to="/session-ended" replace />;
+  }
+
   if (isError || !data?.session) {
     return (
       <div className="min-h-screen bg-orange-50 flex items-center justify-center p-6">
@@ -67,7 +74,15 @@ function GuestProtectedRoute() {
     );
   }
 
-  return <Outlet />;
+  return (
+    <SocketProvider
+      connectionType="guest"
+      accessToken={guestToken}
+      identityKey={`guest:${guestId || sessionId}:${sessionId}`}
+    >
+      <Outlet />
+    </SocketProvider>
+  );
 }
 
 export default GuestProtectedRoute;

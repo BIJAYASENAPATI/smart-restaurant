@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useGetMeQuery } from "../redux/api/authApi";
+import SocketProvider from "../socket/SocketProvider";
 
 const ROLE_ROUTES = {
   admin: "/admin/dashboard",
@@ -45,7 +46,14 @@ const ProtectedRoute = ({ allowedRoles }) => {
     );
   }
 
-  return <Outlet />;
+  return (
+    <SocketProvider
+      connectionType="staff"
+      identityKey={`staff:${user.id}:${user.role}:${user.kitchenStation || ""}`}
+    >
+      <Outlet />
+    </SocketProvider>
+  );
 };
 
 export default ProtectedRoute;

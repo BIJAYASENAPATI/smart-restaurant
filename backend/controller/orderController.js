@@ -1,6 +1,7 @@
 const crypto = require("crypto");
 const { z } = require("zod");
 const db = require("../db/db");
+const { emitToRooms } = require("../socket/socket");
 
 const Order = db.orders;
 const OrderItem = db.order_items;
@@ -297,6 +298,28 @@ const createOrder = async (req, res, next) => {
         reused: false,
       };
     });
+
+    if (!result.reused) {
+      const order = result.order;
+      const restaurantRoom = `restaurant:${order.restaurantId}`;
+
+      emitToRooms(
+        [
+          `${restaurantRoom}:admins`,
+          `${restaurantRoom}:waiters`,
+          `${restaurantRoom}:guest:${order.guestId}`,
+        ],
+        "order:created",
+        {
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          tableId: order.tableId,
+          sessionId: order.sessionId,
+          orderStatus: order.orderStatus,
+          createdAt: order.createdAt,
+        }
+      );
+    }
 
     return res.status(result.reused ? 200 : 201).json({
       success: true,
@@ -604,6 +627,69 @@ const updateOrderStatus = async (req, res, next) => {
       });
     });
 
+    const restaurantRoom = `restaurant:${updatedOrder.restaurantId}`;
+    const baseRooms = [
+      `${restaurantRoom}:admins`,
+      `${restaurantRoom}:waiters`,
+      `${restaurantRoom}:guest:${updatedOrder.guestId}`,
+    ];
+
+    if (updatedOrder.orderStatus === "confirmed") {
+      emitToRooms(baseRooms, "order:confirmed", {
+        orderId: updatedOrder.id,
+        orderNumber: updatedOrder.orderNumber,
+        orderStatus: "confirmed",
+      });
+    } else if (updatedOrder.orderStatus === "sent_to_kitchen") {
+      const kitchenStations = [
+        ...new Set(
+          (updatedOrder.items || []).map((item) => item.kitchenStation)
+        ),
+      ];
+      const kitchenRooms = kitchenStations.map(
+        (station) => `${restaurantRoom}:kitchen:${station}`
+      );
+
+      emitToRooms(
+        [...kitchenRooms, `${restaurantRoom}:kitchen:all`, ...baseRooms],
+        "order:kitchen",
+        {
+          orderId: updatedOrder.id,
+          orderNumber: updatedOrder.orderNumber,
+          tableId: updatedOrder.tableId,
+          orderStatus: "sent_to_kitchen",
+        }
+      );
+    } else {
+      const kitchenStations = [
+        ...new Set(
+          (updatedOrder.items || []).map((item) => item.kitchenStation)
+        ),
+      ];
+      const kitchenRooms = kitchenStations.map(
+        (station) => `${restaurantRoom}:kitchen:${station}`
+      );
+
+      emitToRooms(
+        [...baseRooms, ...kitchenRooms, `${restaurantRoom}:kitchen:all`],
+        "order:updated",
+        {
+          orderId: updatedOrder.id,
+          orderNumber: updatedOrder.orderNumber,
+          orderStatus: updatedOrder.orderStatus,
+        }
+      );
+
+      if (updatedOrder.orderStatus === "ready") {
+        emitToRooms(baseRooms, "order:ready", {
+          orderId: updatedOrder.id,
+          orderNumber: updatedOrder.orderNumber,
+          tableId: updatedOrder.tableId,
+          orderStatus: "ready",
+        });
+      }
+    }
+
     res.status(200).json({
       success: true,
       message: "Order status updated",
@@ -724,6 +810,39 @@ const updateItemStatus = async (req, res, next) => {
       });
     });
 
+    const restaurantRoom = `restaurant:${updatedOrder.restaurantId}`;
+    const kitchenStations = [
+      ...new Set(
+        (updatedOrder.items || []).map((item) => item.kitchenStation)
+      ),
+    ];
+    const kitchenRooms = kitchenStations.map(
+      (station) => `${restaurantRoom}:kitchen:${station}`
+    );
+    const baseRooms = [
+      `${restaurantRoom}:admins`,
+      `${restaurantRoom}:waiters`,
+      `${restaurantRoom}:guest:${updatedOrder.guestId}`,
+    ];
+
+    emitToRooms(
+      [...baseRooms, ...kitchenRooms, `${restaurantRoom}:kitchen:all`],
+      "order:updated",
+      {
+        orderId: updatedOrder.id,
+        orderStatus: updatedOrder.orderStatus,
+      }
+    );
+
+    if (updatedOrder.orderStatus === "ready") {
+      emitToRooms(baseRooms, "order:ready", {
+        orderId: updatedOrder.id,
+        orderNumber: updatedOrder.orderNumber,
+        tableId: updatedOrder.tableId,
+        orderStatus: "ready",
+      });
+    }
+
     res.status(200).json({
       success: true,
       message: "Order item status updated",
@@ -823,6 +942,21 @@ const cancelOrder = async (req, res, next) => {
         transaction,
       });
     });
+
+    const restaurantRoom = `restaurant:${cancelledOrder.restaurantId}`;
+    emitToRooms(
+      [
+        `${restaurantRoom}:admins`,
+        `${restaurantRoom}:waiters`,
+        `${restaurantRoom}:guest:${cancelledOrder.guestId}`,
+      ],
+      "order:updated",
+      {
+        orderId: cancelledOrder.id,
+        orderNumber: cancelledOrder.orderNumber,
+        orderStatus: cancelledOrder.orderStatus,
+      }
+    );
 
     res.status(200).json({
       success: true,
