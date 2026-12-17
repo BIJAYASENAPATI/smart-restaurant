@@ -81,9 +81,14 @@ module.exports = (sequelize, DataTypes) => {
       },
 
       kitchenStation: {
-        type: DataTypes.STRING(100),
+        type: DataTypes.ENUM(
+          "main",
+          "tandoor",
+          "beverage",
+          "dessert"
+        ),
         allowNull: false,
-        defaultValue: "Main Kitchen",
+        defaultValue: "main",
       },
 
       customizations: {

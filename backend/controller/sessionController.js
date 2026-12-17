@@ -1,7 +1,9 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
+const { Op } = require("sequelize");
 const { z } = require("zod");
 const db = require("../db/db");
+const { emitToRooms, disconnectRoom } = require("../socket/socket");
 
 const RestaurantTable = db.restaurant_tables;
 const TableSession = db.table_sessions;
@@ -54,6 +56,8 @@ const joinSession = async (req, res, next) => {
         transaction,
       });
 
+      let tableBecameOccupied = false;
+
       if (!session) {
         session = await TableSession.create(
           {
@@ -65,6 +69,7 @@ const joinSession = async (req, res, next) => {
         );
 
         await table.update({ status: "occupied" }, { transaction });
+        tableBecameOccupied = true;
       }
 
       const guestCount = await SessionGuest.count({
@@ -105,7 +110,10 @@ const joinSession = async (req, res, next) => {
       );
 
       return {
+        restaurantId: table.restaurantId,
+        tableId: table.id,
         tableNumber: table.tableNumber,
+        tableBecameOccupied,
         sessionId: session.id,
         guestId: guest.guestId,
         guestName: guest.name,
@@ -113,10 +121,42 @@ const joinSession = async (req, res, next) => {
       };
     });
 
+    const restaurantRoom = `restaurant:${result.restaurantId}`;
+
+    emitToRooms(
+      [
+        `${restaurantRoom}:admins`,
+        `${restaurantRoom}:waiters`,
+        `${restaurantRoom}:session:${result.sessionId}`,
+      ],
+      "guest:joined",
+      {
+        sessionId: result.sessionId,
+        tableId: result.tableId,
+        joinedAt: new Date().toISOString(),
+      }
+    );
+
+    if (result.tableBecameOccupied) {
+      emitToRooms(
+        [`${restaurantRoom}:admins`, `${restaurantRoom}:waiters`],
+        "table:updated",
+        {
+          tableId: result.tableId,
+          tableNumber: result.tableNumber,
+          status: "occupied",
+        }
+      );
+    }
+
     return res.status(201).json({
       success: true,
       message: "Dining session joined successfully",
-      ...result,
+      tableNumber: result.tableNumber,
+      sessionId: result.sessionId,
+      guestId: result.guestId,
+      guestName: result.guestName,
+      guestToken: result.guestToken,
     });
   } catch (error) {
     if ([400, 404, 409].includes(error.status)) {
@@ -182,7 +222,7 @@ const closeSession = async (req, res, next) => {
   try {
     const restaurantId = req.user.restaurantId;
 
-    await db.sequelize.transaction(async (transaction) => {
+    const closed = await db.sequelize.transaction(async (transaction) => {
       const existingSession = await TableSession.findOne({
         where: {
           id: req.params.id,
@@ -223,6 +263,35 @@ const closeSession = async (req, res, next) => {
         });
       }
 
+      const unfinishedOrders = await db.orders.count({
+        where: {
+          sessionId: session.id,
+          [Op.or]: [
+            {
+              orderStatus: {
+                [Op.notIn]: ["completed", "cancelled"],
+              },
+            },
+            {
+              orderStatus: {
+                [Op.ne]: "cancelled",
+              },
+              paymentStatus: {
+                [Op.ne]: "paid",
+              },
+            },
+          ],
+        },
+        transaction,
+      });
+
+      if (unfinishedOrders > 0) {
+        throw Object.assign(
+          new Error("Cannot close session with unfinished or unpaid orders"),
+          { status: 409 }
+        );
+      }
+
       await session.update(
         {
           status: "closed",
@@ -237,7 +306,35 @@ const closeSession = async (req, res, next) => {
         },
         { transaction }
       );
+
+      return {
+        sessionId: session.id,
+        restaurantId: session.restaurantId,
+        tableId: table.id,
+        tableNumber: table.tableNumber,
+      };
     });
+
+    const restaurantRoom = `restaurant:${closed.restaurantId}`;
+    const sessionRoom = `${restaurantRoom}:session:${closed.sessionId}`;
+
+    emitToRooms([sessionRoom], "session:closed", {
+      sessionId: closed.sessionId,
+      tableId: closed.tableId,
+      status: "closed",
+    });
+
+    disconnectRoom(sessionRoom);
+
+    emitToRooms(
+      [`${restaurantRoom}:admins`, `${restaurantRoom}:waiters`],
+      "table:updated",
+      {
+        tableId: closed.tableId,
+        tableNumber: closed.tableNumber,
+        status: "available",
+      }
+    );
 
     return res.status(200).json({
       success: true,

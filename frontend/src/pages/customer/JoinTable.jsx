@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
 import { UtensilsCrossed, Users, ArrowRight } from "lucide-react";
 import {
   useGetTableByTokenQuery,
   useJoinSessionMutation,
 } from "../../redux/api/sessionApi";
+import { setSession } from "../../redux/slices/sessionSlice";
+import { clearCart } from "../../redux/slices/cartSlice";
 
 function JoinTable() {
   const { qrToken } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -30,10 +34,22 @@ function JoinTable() {
 
       sessionStorage.setItem("guestToken", result.guestToken);
       sessionStorage.setItem("sessionId", String(result.sessionId));
+      sessionStorage.setItem("guestId", String(result.guestId));
       sessionStorage.setItem("guestName", result.guestName);
       sessionStorage.setItem("tableNumber", String(result.tableNumber));
 
-      navigate("/customer/menu", {
+      dispatch(clearCart());
+      dispatch(
+        setSession({
+          guestToken: result.guestToken,
+          sessionId: String(result.sessionId),
+          guestId: String(result.guestId),
+          guestName: result.guestName,
+          tableNumber: String(result.tableNumber),
+        })
+      );
+
+      navigate("/menu", {
         replace: true,
       });
     } catch (err) {

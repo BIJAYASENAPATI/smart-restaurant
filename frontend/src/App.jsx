@@ -6,11 +6,18 @@ import {
 
 import Login from "./pages/Login";
 import WaiterDashboard from "./pages/WaiterDashboard";
-import KitchenDashboard from "./pages/KitchenDashboard";
+import KitchenDashboard from "./pages/kitchen/KitchenDashboard";
 import JoinTable from "./pages/customer/JoinTable";
 import CustomerMenu from "./pages/customer/CustomerMenu";
+import FoodDetails from "./pages/customer/FoodDetails";
+import Cart from "./pages/customer/Cart";
+import MyOrders from "./pages/customer/MyOrders";
+import OrderTracking from "./pages/customer/OrderTracking";
+import SessionEnded from "./pages/customer/SessionEnded";
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import GuestProtectedRoute from "./components/customer/GuestProtectedRoute";
+import CustomerLayout from "./components/customer/CustomerLayout";
 import AdminLayout from "./layouts/AdminLayout";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -44,9 +51,24 @@ function App() {
       />
 
       <Route
-        path="/customer/menu"
-        element={<CustomerMenu />}
+        path="/session-ended"
+        element={<SessionEnded />}
       />
+
+      <Route
+        path="/customer/menu"
+        element={<Navigate to="/menu" replace />}
+      />
+
+      <Route element={<GuestProtectedRoute />}>
+        <Route element={<CustomerLayout />}>
+          <Route path="/menu" element={<CustomerMenu />} />
+          <Route path="/menu/:id" element={<FoodDetails />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/orders" element={<MyOrders />} />
+          <Route path="/orders/:id" element={<OrderTracking />} />
+        </Route>
+      </Route>
 
       {/* Admin Protected Routes */}
       <Route
@@ -102,7 +124,7 @@ function App() {
       {/* Kitchen Protected Routes */}
       <Route
         element={
-          <ProtectedRoute allowedRoles={["kitchen"]} />
+          <ProtectedRoute allowedRoles={["kitchen", "admin"]} />
         }
       >
         <Route
