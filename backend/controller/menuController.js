@@ -112,7 +112,9 @@ const createMenuSchema = z.object({
   foodType: z.enum(["veg", "non-veg"]),
   spiceLevel: z.enum(["none", "mild", "medium", "spicy"]).default("mild"),
   preparationTime: z.coerce.number().int().min(1).max(300).default(15),
-  kitchenStation: z.string().trim().min(1).max(100).default("Main Kitchen"),
+  kitchenStation: z
+    .enum(["main", "tandoor", "beverage", "dessert"])
+    .default("main"),
   isAvailable: strictBoolean.default(true),
 });
 
@@ -124,7 +126,7 @@ const updateMenuSchema = z.object({
   foodType: z.enum(["veg", "non-veg"]).optional(),
   spiceLevel: z.enum(["none", "mild", "medium", "spicy"]).optional(),
   preparationTime: z.coerce.number().int().min(1).max(300).optional(),
-  kitchenStation: z.string().trim().min(1).max(100).optional(),
+  kitchenStation: z.enum(["main", "tandoor", "beverage", "dessert"]).optional(),
   isAvailable: strictBoolean.optional(),
 });
 

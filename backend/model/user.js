@@ -42,6 +42,18 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
       },
 
+      kitchenStation: {
+        type: DataTypes.ENUM(
+          "main",
+          "tandoor",
+          "beverage",
+          "dessert",
+          "all"
+        ),
+        allowNull: true,
+        defaultValue: null,
+      },
+
       restaurantId: {
         type: DataTypes.INTEGER.UNSIGNED,
         allowNull: false,

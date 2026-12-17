@@ -6,7 +6,7 @@ import {
 
 import Login from "./pages/Login";
 import WaiterDashboard from "./pages/WaiterDashboard";
-import KitchenDashboard from "./pages/KitchenDashboard";
+import KitchenDashboard from "./pages/kitchen/KitchenDashboard";
 import JoinTable from "./pages/customer/JoinTable";
 import CustomerMenu from "./pages/customer/CustomerMenu";
 import FoodDetails from "./pages/customer/FoodDetails";
@@ -118,7 +118,7 @@ function App() {
       {/* Kitchen Protected Routes */}
       <Route
         element={
-          <ProtectedRoute allowedRoles={["kitchen"]} />
+          <ProtectedRoute allowedRoles={["kitchen", "admin"]} />
         }
       >
         <Route
