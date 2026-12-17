@@ -64,6 +64,38 @@ module.exports = (sequelize, DataTypes) => {
         allowNull: false,
       },
 
+      preparationTime: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: false,
+        defaultValue: 15,
+      },
+
+      sentToKitchenAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
+      preparationStartedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
+      readyAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
+      preparedBy: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: true,
+      },
+
+      priority: {
+        type: DataTypes.ENUM("normal", "high", "urgent"),
+        allowNull: false,
+        defaultValue: "normal",
+      },
+
       status: {
         type: DataTypes.ENUM(
           "pending",

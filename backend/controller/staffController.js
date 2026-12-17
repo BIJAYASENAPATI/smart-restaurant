@@ -4,6 +4,7 @@ const { z } = require("zod");
 const db = require("../db/db");
 
 const STAFF_ROLES = ["waiter", "kitchen"];
+const ALLOWED_STATIONS = ["main", "tandoor", "beverage", "dessert", "all"];
 
 const createStaffSchema = z.object({
   name: z
@@ -24,6 +25,10 @@ const createStaffSchema = z.object({
   role: z.enum(["waiter", "kitchen"], {
     message: "Role must be waiter or kitchen",
   }),
+  kitchenStation: z
+    .enum(["main", "tandoor", "beverage", "dessert", "all"])
+    .nullable()
+    .optional(),
 });
 
 const updateStaffSchema = z
@@ -46,6 +51,10 @@ const updateStaffSchema = z
         message: "Role must be waiter or kitchen",
       })
       .optional(),
+    kitchenStation: z
+      .enum(["main", "tandoor", "beverage", "dessert", "all"])
+      .nullable()
+      .optional(),
     isActive: z.boolean().optional(),
     password: z
       .string()
@@ -63,6 +72,7 @@ const sanitizeUser = (user) => ({
   email: user.email,
   phone: user.phone,
   role: user.role,
+  kitchenStation: user.kitchenStation,
   restaurantId: user.restaurantId,
   isActive: user.isActive,
   createdAt: user.createdAt,
@@ -84,6 +94,17 @@ const createStaff = async (req, res, next) => {
     const phone = parsed.data.phone;
     const role = parsed.data.role;
     const password = parsed.data.password;
+    const kitchenStation = parsed.data.kitchenStation;
+
+    if (
+      role === "kitchen" &&
+      !ALLOWED_STATIONS.includes(kitchenStation)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid kitchen station is required",
+      });
+    }
 
     const existingUser = await db.users.findOne({
       where: {
@@ -108,6 +129,7 @@ const createStaff = async (req, res, next) => {
       password: hashedPassword,
       phone,
       role,
+      kitchenStation: role === "kitchen" ? kitchenStation : null,
       restaurantId: req.user.restaurantId,
       isActive: true,
     });
@@ -193,6 +215,27 @@ const updateStaff = async (req, res, next) => {
     }
     if (parsed.data.phone !== undefined) updates.phone = parsed.data.phone;
     if (parsed.data.role !== undefined) updates.role = parsed.data.role;
+    if (parsed.data.kitchenStation !== undefined) {
+      updates.kitchenStation = parsed.data.kitchenStation;
+    }
+
+    const effectiveRole = updates.role ?? target.role;
+    const effectiveStation =
+      updates.kitchenStation !== undefined
+        ? updates.kitchenStation
+        : target.kitchenStation;
+
+    if (effectiveRole === "kitchen") {
+      if (!ALLOWED_STATIONS.includes(effectiveStation)) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid kitchen station is required",
+        });
+      }
+      updates.kitchenStation = effectiveStation;
+    } else {
+      updates.kitchenStation = null;
+    }
     if (parsed.data.isActive !== undefined) {
       updates.isActive = parsed.data.isActive;
     }

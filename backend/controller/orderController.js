@@ -245,7 +245,9 @@ const createOrder = async (req, res, next) => {
           lineTotal: lineTotalPaise / 100,
           customization: selectedOptions,
           instructions: requested.instructions,
-          kitchenStation: food.kitchenStation || "Main Kitchen",
+          kitchenStation: food.kitchenStation || "main",
+          preparationTime: food.preparationTime || 15,
+          priority: "normal",
           status: "pending",
         });
       }
@@ -552,6 +554,16 @@ const updateOrderStatus = async (req, res, next) => {
       for (const item of items) {
         if (item.status === "cancelled") continue;
 
+        if (
+          req.user.role === "kitchen" &&
+          req.user.kitchenStation !== "all" &&
+          item.kitchenStation !== req.user.kitchenStation
+        ) {
+          throw Object.assign(new Error("Station access denied"), {
+            status: 403,
+          });
+        }
+
         if (!allowedTransitions[item.status]?.includes(status)) {
           throw Object.assign(
             new Error("Order items are not ready for this transition"),
@@ -559,7 +571,21 @@ const updateOrderStatus = async (req, res, next) => {
           );
         }
 
-        await item.update({ status }, { transaction });
+        await item.update(
+          {
+            status,
+            ...(status === "sent_to_kitchen" && {
+              sentToKitchenAt: new Date(),
+            }),
+            ...(status === "preparing" && {
+              preparationStartedAt: new Date(),
+            }),
+            ...(status === "ready" && {
+              readyAt: new Date(),
+            }),
+          },
+          { transaction }
+        );
       }
 
       await order.update({ orderStatus: status }, { transaction });
@@ -645,6 +671,16 @@ const updateItemStatus = async (req, res, next) => {
       const targetItem = items.find((it) => it.id === itemId);
       if (!targetItem) {
         throw Object.assign(new Error("Order item not found"), { status: 404 });
+      }
+
+      if (
+        req.user.role === "kitchen" &&
+        req.user.kitchenStation !== "all" &&
+        targetItem.kitchenStation !== req.user.kitchenStation
+      ) {
+        throw Object.assign(new Error("Station access denied"), {
+          status: 403,
+        });
       }
 
       if (!allowedTransitions[targetItem.status]?.includes(status)) {

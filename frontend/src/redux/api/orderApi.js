@@ -15,7 +15,7 @@ export const orderApi = baseApi.injectEndpoints({
         guestAuth: true,
         skipStaffRefresh: true,
       },
-      invalidatesTags: ["Order"],
+      invalidatesTags: ["Order", "Kitchen"],
     }),
 
     getSessionOrders: builder.query({
@@ -55,7 +55,7 @@ export const orderApi = baseApi.injectEndpoints({
         method: "PATCH",
         body: { status },
       }),
-      invalidatesTags: ["Order"],
+      invalidatesTags: ["Order", "Kitchen"],
     }),
 
     updateItemStatus: builder.mutation({
@@ -64,7 +64,7 @@ export const orderApi = baseApi.injectEndpoints({
         method: "PATCH",
         body: { status },
       }),
-      invalidatesTags: ["Order"],
+      invalidatesTags: ["Order", "Kitchen"],
     }),
 
     cancelOrder: builder.mutation({
@@ -73,7 +73,7 @@ export const orderApi = baseApi.injectEndpoints({
         method: "PATCH",
         body: { reason },
       }),
-      invalidatesTags: ["Order"],
+      invalidatesTags: ["Order", "Kitchen"],
     }),
   }),
 });
