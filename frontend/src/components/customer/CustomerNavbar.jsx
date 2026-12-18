@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { selectCartCount } from "../../redux/slices/cartSlice";
+import CallWaiterButton from "../CallWaiterButton";
 
 function CustomerNavbar() {
   const { tableNumber, guestName } = useSelector((state) => state.session);
@@ -29,18 +30,22 @@ function CustomerNavbar() {
           </p>
         </div>
 
-        <Link
-          to="/cart"
-          aria-label="View Cart"
-          className="relative p-2.5 rounded-xl bg-orange-50 text-orange-600 hover:bg-orange-100 transition-colors"
-        >
-          <ShoppingBag size={20} />
-          {cartCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-orange-600 text-white text-[11px] font-bold flex items-center justify-center">
-              {cartCount}
-            </span>
-          )}
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <CallWaiterButton compact />
+
+          <Link
+            to="/cart"
+            aria-label="View Cart"
+            className="relative p-2.5 rounded-xl bg-orange-50 text-orange-600 hover:bg-orange-100 transition-colors"
+          >
+            <ShoppingBag size={20} />
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-orange-600 text-white text-[11px] font-bold flex items-center justify-center">
+                {cartCount}
+              </span>
+            )}
+          </Link>
+        </div>
       </div>
     </header>
   );
