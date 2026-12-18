@@ -5,6 +5,7 @@ import {
   UtensilsCrossed,
   ShoppingCart,
   ClipboardList,
+  ConciergeBell,
   Receipt,
 } from "lucide-react";
 import CustomerNavbar from "./CustomerNavbar";
@@ -71,7 +72,7 @@ function CustomerLayout() {
       )}
 
       <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200">
-        <div className="max-w-3xl mx-auto grid grid-cols-4 h-16">
+        <div className="max-w-3xl mx-auto grid grid-cols-5 h-16">
           <NavLink
             to="/menu"
             className={({ isActive }) =>
@@ -113,6 +114,18 @@ function CustomerLayout() {
           >
             <ClipboardList size={19} />
             <span>Orders</span>
+          </NavLink>
+
+          <NavLink
+            to="/my-requests"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-1 text-xs font-medium ${
+                isActive ? "text-orange-600" : "text-gray-500"
+              }`
+            }
+          >
+            <ConciergeBell size={19} />
+            <span>Service</span>
           </NavLink>
 
           <button

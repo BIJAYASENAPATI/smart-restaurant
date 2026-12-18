@@ -36,7 +36,13 @@ function SocketProvider({
 
       // Recover changes missed while offline.
       dispatch(
-        baseApi.util.invalidateTags(["Order", "Kitchen", "Table", "Session"])
+        baseApi.util.invalidateTags([
+          "Order",
+          "Kitchen",
+          "Table",
+          "Session",
+          "WaiterRequest",
+        ])
       );
     };
 
@@ -88,6 +94,10 @@ function SocketProvider({
       dispatch(baseApi.util.invalidateTags(["Session", "Order"]));
     };
 
+    const handleWaiterRequestUpdate = () => {
+      dispatch(baseApi.util.invalidateTags(["WaiterRequest"]));
+    };
+
     const orderEvents = [
       "order:created",
       "order:confirmed",
@@ -96,12 +106,23 @@ function SocketProvider({
       "order:ready",
     ];
 
+    const waiterEvents = [
+      "waiter:called",
+      "waiter:accepted",
+      "waiter:resolved",
+      "waiter:cancelled",
+    ];
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleError);
 
     orderEvents.forEach((event) => {
       socket.on(event, handleOrderUpdate);
+    });
+
+    waiterEvents.forEach((event) => {
+      socket.on(event, handleWaiterRequestUpdate);
     });
 
     socket.on("table:updated", handleTableUpdate);
@@ -122,6 +143,10 @@ function SocketProvider({
 
       orderEvents.forEach((event) => {
         socket.off(event, handleOrderUpdate);
+      });
+
+      waiterEvents.forEach((event) => {
+        socket.off(event, handleWaiterRequestUpdate);
       });
 
       socket.off("table:updated", handleTableUpdate);

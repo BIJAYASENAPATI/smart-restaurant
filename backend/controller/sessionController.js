@@ -300,6 +300,17 @@ const closeSession = async (req, res, next) => {
         { transaction }
       );
 
+      await db.waiter_requests.update(
+        { status: "cancelled" },
+        {
+          where: {
+            sessionId: session.id,
+            status: { [Op.in]: ["pending", "accepted"] },
+          },
+          transaction,
+        }
+      );
+
       await table.update(
         {
           status: "available",
@@ -325,6 +336,15 @@ const closeSession = async (req, res, next) => {
     });
 
     disconnectRoom(sessionRoom);
+
+    emitToRooms(
+      [`${restaurantRoom}:admins`, `${restaurantRoom}:waiters`],
+      "waiter:cancelled",
+      {
+        sessionId: closed.sessionId,
+        tableId: closed.tableId,
+      }
+    );
 
     emitToRooms(
       [`${restaurantRoom}:admins`, `${restaurantRoom}:waiters`],
