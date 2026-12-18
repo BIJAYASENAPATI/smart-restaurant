@@ -5,7 +5,11 @@ import {
 } from "react-router-dom";
 
 import Login from "./pages/Login";
-import WaiterDashboard from "./pages/WaiterDashboard";
+import WaiterLayout from "./layouts/WaiterLayout";
+import WaiterDashboard from "./pages/waiter/WaiterDashboard";
+import ServiceRequests from "./pages/waiter/ServiceRequests";
+import WaiterOrders from "./pages/waiter/WaiterOrders";
+import WaiterTables from "./pages/waiter/WaiterTables";
 import KitchenDashboard from "./pages/kitchen/KitchenDashboard";
 import JoinTable from "./pages/customer/JoinTable";
 import CustomerMenu from "./pages/customer/CustomerMenu";
@@ -13,6 +17,8 @@ import FoodDetails from "./pages/customer/FoodDetails";
 import Cart from "./pages/customer/Cart";
 import MyOrders from "./pages/customer/MyOrders";
 import OrderTracking from "./pages/customer/OrderTracking";
+import MyRequests from "./pages/customer/MyRequests";
+import SessionEnded from "./pages/customer/SessionEnded";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import GuestProtectedRoute from "./components/customer/GuestProtectedRoute";
@@ -50,6 +56,11 @@ function App() {
       />
 
       <Route
+        path="/session-ended"
+        element={<SessionEnded />}
+      />
+
+      <Route
         path="/customer/menu"
         element={<Navigate to="/menu" replace />}
       />
@@ -61,6 +72,7 @@ function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/orders" element={<MyOrders />} />
           <Route path="/orders/:id" element={<OrderTracking />} />
+          <Route path="/my-requests" element={<MyRequests />} />
         </Route>
       </Route>
 
@@ -109,10 +121,20 @@ function App() {
           <ProtectedRoute allowedRoles={["waiter"]} />
         }
       >
-        <Route
-          path="/waiter/dashboard"
-          element={<WaiterDashboard />}
-        />
+        <Route path="/waiter" element={<WaiterLayout />}>
+          <Route
+            index
+            element={<Navigate to="dashboard" replace />}
+          />
+          <Route path="dashboard" element={<WaiterDashboard />} />
+          <Route path="requests" element={<ServiceRequests />} />
+          <Route path="orders" element={<WaiterOrders />} />
+          <Route path="tables" element={<WaiterTables />} />
+          <Route
+            path="*"
+            element={<Navigate to="/waiter/dashboard" replace />}
+          />
+        </Route>
       </Route>
 
       {/* Kitchen Protected Routes */}

@@ -90,6 +90,7 @@ export const baseApi = createApi({
     "Session",
     "Order",
     "Kitchen",
+    "WaiterRequest",
   ],
   endpoints: () => ({}),
 });

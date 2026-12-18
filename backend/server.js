@@ -1,8 +1,10 @@
 require("dotenv").config();
+const http = require("http");
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const db = require("./db/db");
+const { initializeSocket } = require("./socket/socket");
 const authRouter = require("./router/authRouter");
 const staffRouter = require("./router/staffRouter");
 const categoryRouter = require("./router/categoryRouter");
@@ -12,8 +14,11 @@ const sessionRouter = require("./router/sessionRouter");
 const customerMenuRouter = require("./router/customerMenuRouter");
 const orderRouter = require("./router/orderRouter");
 const kitchenRouter = require("./router/kitchenRouter");
+const waiterRequestRouter = require("./router/waiterRequestRouter");
 
 const app = express();
+const server = http.createServer(app);
+initializeSocket(server);
 const PORT = process.env.PORT || 5000;
 
 // Middleware
@@ -53,6 +58,7 @@ app.use("/api/sessions", sessionRouter);
 app.use("/api/customer", customerMenuRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/kitchen", kitchenRouter);
+app.use("/api/waiter-requests", waiterRequestRouter);
 
 // Global error handler
 app.use((error, req, res, next) => {
@@ -94,10 +100,11 @@ const startServer = async () => {
   try {
     await db.connectDB();
 
-    app.listen(PORT, () => {
+    server.listen(PORT, () => {
       console.log(
         `🚀 Server running on http://localhost:${PORT}`
       );
+      console.log("Socket.IO server initialized");
     });
   } catch (error) {
     console.error("❌ Server startup failed:", error.message);

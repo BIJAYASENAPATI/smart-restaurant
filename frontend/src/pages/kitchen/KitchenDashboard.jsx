@@ -12,6 +12,7 @@ import KitchenNavbar from "../../components/kitchen/KitchenNavbar";
 import KitchenStats from "../../components/kitchen/KitchenStats";
 import StationFilter from "../../components/kitchen/StationFilter";
 import KitchenOrderColumn from "../../components/kitchen/KitchenOrderColumn";
+import { useSocket } from "../../socket/SocketProvider";
 
 const PRIORITY_RANK = { urgent: 0, high: 1, normal: 2 };
 
@@ -78,6 +79,24 @@ function KitchenDashboard() {
       ? { station: selectedStation }
       : undefined;
 
+  const socketState = useSocket();
+  const socket = socketState?.socket;
+  const socketConnected = Boolean(socketState?.connected);
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleNewKitchenOrder = (data) => {
+      console.log("New kitchen order:", data.orderNumber);
+    };
+
+    socket.on("order:kitchen", handleNewKitchenOrder);
+
+    return () => {
+      socket.off("order:kitchen", handleNewKitchenOrder);
+    };
+  }, [socket]);
+
   const {
     data: ordersData,
     isLoading: isOrdersLoading,
@@ -85,7 +104,7 @@ function KitchenDashboard() {
     isFetching,
     refetch,
   } = useGetKitchenOrdersQuery(queryParams, {
-    pollingInterval: 5000,
+    pollingInterval: socketConnected ? 60000 : 5000,
     refetchOnFocus: true,
     refetchOnReconnect: true,
   });
@@ -95,7 +114,7 @@ function KitchenDashboard() {
     isLoading: isStatsLoading,
     isError: isStatsError,
   } = useGetKitchenStatsQuery(queryParams, {
-    pollingInterval: 5000,
+    pollingInterval: socketConnected ? 60000 : 5000,
     refetchOnFocus: true,
   });
 
@@ -106,7 +125,7 @@ function KitchenDashboard() {
     useUpdateItemPriorityMutation();
 
   const isUpdating = isStarting || isMarkingReady || isUpdatingPriority;
-  const isConnected = !isOrdersError && !isStatsError;
+  const isConnected = socketConnected && !isOrdersError && !isStatsError;
 
   const orders = ordersData?.orders || [];
   const stats = statsData?.stats;

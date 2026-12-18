@@ -1,6 +1,7 @@
 const { Op } = require("sequelize");
 const { z } = require("zod");
 const db = require("../db/db");
+const { emitToRooms } = require("../socket/socket");
 
 const Order = db.orders;
 const OrderItem = db.order_items;
@@ -452,6 +453,7 @@ const updateKitchenItem = async (req, res, next, targetStatus) => {
         return {
           item,
           orderStatus: order.orderStatus,
+          changed: false,
         };
       }
 
@@ -460,6 +462,8 @@ const updateKitchenItem = async (req, res, next, targetStatus) => {
           status: 409,
         });
       }
+
+      const previousOrderStatus = order.orderStatus;
 
       const updates = {
         status: targetStatus,
@@ -481,8 +485,56 @@ const updateKitchenItem = async (req, res, next, targetStatus) => {
       return {
         item,
         orderStatus,
+        previousOrderStatus,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        restaurantId: order.restaurantId,
+        guestId: order.guestId,
+        tableId: order.tableId,
+        changed: true,
       };
     });
+
+    if (result.changed) {
+      const restaurantRoom = `restaurant:${result.restaurantId}`;
+
+      emitToRooms(
+        [
+          `${restaurantRoom}:admins`,
+          `${restaurantRoom}:waiters`,
+          `${restaurantRoom}:guest:${result.guestId}`,
+          `${restaurantRoom}:kitchen:${result.item.kitchenStation}`,
+          `${restaurantRoom}:kitchen:all`,
+        ],
+        "order:updated",
+        {
+          orderId: result.orderId,
+          itemId: result.item.id,
+          itemStatus: result.item.status,
+          orderStatus: result.orderStatus,
+        }
+      );
+
+      if (
+        result.orderStatus === "ready" &&
+        result.previousOrderStatus !== "ready"
+      ) {
+        emitToRooms(
+          [
+            `${restaurantRoom}:admins`,
+            `${restaurantRoom}:waiters`,
+            `${restaurantRoom}:guest:${result.guestId}`,
+          ],
+          "order:ready",
+          {
+            orderId: result.orderId,
+            orderNumber: result.orderNumber,
+            tableId: result.tableId,
+            orderStatus: "ready",
+          }
+        );
+      }
+    }
 
     res.status(200).json({
       success: true,
@@ -490,7 +542,8 @@ const updateKitchenItem = async (req, res, next, targetStatus) => {
         targetStatus === "preparing"
           ? "Cooking started successfully"
           : "Food marked ready successfully",
-      ...result,
+      item: result.item,
+      orderStatus: result.orderStatus,
     });
   } catch (error) {
     if ([400, 403, 404, 409].includes(error.status)) {

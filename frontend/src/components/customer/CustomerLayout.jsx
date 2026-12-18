@@ -1,17 +1,51 @@
-import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useEffect } from "react";
+import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
 import {
   UtensilsCrossed,
   ShoppingCart,
   ClipboardList,
+  ConciergeBell,
   Receipt,
 } from "lucide-react";
 import CustomerNavbar from "./CustomerNavbar";
-import { selectCartCount } from "../../redux/slices/cartSlice";
+import { clearCart, selectCartCount } from "../../redux/slices/cartSlice";
+import { clearSession } from "../../redux/slices/sessionSlice";
+import { baseApi } from "../../redux/api/baseApi";
+import { useSocket } from "../../socket/SocketProvider";
 
 function CustomerLayout() {
   const cartCount = useSelector(selectCartCount);
   const location = useLocation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const socketState = useSocket();
+  const socket = socketState?.socket;
+
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleSessionClosed = () => {
+      sessionStorage.removeItem("guestToken");
+      sessionStorage.removeItem("sessionId");
+      sessionStorage.removeItem("guestId");
+      sessionStorage.removeItem("guestName");
+      sessionStorage.removeItem("tableNumber");
+
+      dispatch(clearCart());
+      dispatch(clearSession());
+      dispatch(baseApi.util.resetApiState());
+      socket.disconnect();
+
+      navigate("/session-ended", { replace: true });
+    };
+
+    socket.on("session:closed", handleSessionClosed);
+
+    return () => {
+      socket.off("session:closed", handleSessionClosed);
+    };
+  }, [socket, dispatch, navigate]);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
@@ -38,7 +72,7 @@ function CustomerLayout() {
       )}
 
       <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200">
-        <div className="max-w-3xl mx-auto grid grid-cols-4 h-16">
+        <div className="max-w-3xl mx-auto grid grid-cols-5 h-16">
           <NavLink
             to="/menu"
             className={({ isActive }) =>
@@ -80,6 +114,18 @@ function CustomerLayout() {
           >
             <ClipboardList size={19} />
             <span>Orders</span>
+          </NavLink>
+
+          <NavLink
+            to="/my-requests"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-1 text-xs font-medium ${
+                isActive ? "text-orange-600" : "text-gray-500"
+              }`
+            }
+          >
+            <ConciergeBell size={19} />
+            <span>Service</span>
           </NavLink>
 
           <button

@@ -2,6 +2,7 @@ const bcrypt = require("bcryptjs");
 const { Op } = require("sequelize");
 const { z } = require("zod");
 const db = require("../db/db");
+const { disconnectRoom } = require("../socket/socket");
 
 const STAFF_ROLES = ["waiter", "kitchen"];
 const ALLOWED_STATIONS = ["main", "tandoor", "beverage", "dessert", "all"];
@@ -274,6 +275,12 @@ const updateStaff = async (req, res, next) => {
     const shouldRevokeTokens =
       updates.isActive === false || passwordChanged;
 
+    const shouldDisconnectSockets =
+      updates.isActive === false ||
+      (updates.role !== undefined && updates.role !== target.role) ||
+      (updates.kitchenStation !== undefined &&
+        updates.kitchenStation !== target.kitchenStation);
+
     await db.sequelize.transaction(async (transaction) => {
       await target.update(updates, { transaction });
 
@@ -284,6 +291,10 @@ const updateStaff = async (req, res, next) => {
         });
       }
     });
+
+    if (shouldDisconnectSockets) {
+      disconnectRoom(`restaurant:${target.restaurantId}:staff:${target.id}`);
+    }
 
     const updatedStaff = await db.users.findByPk(target.id);
 

@@ -2,12 +2,18 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ChefHat } from "lucide-react";
 import { useGetGuestOrderByIdQuery } from "../../redux/api/orderApi";
 import OrderTimeline from "../../components/customer/OrderTimeline";
+import { useSocket } from "../../socket/SocketProvider";
+import SocketStatus from "../../components/SocketStatus";
 
 function OrderTracking() {
   const { id } = useParams();
+  const socketState = useSocket();
+  const connected = Boolean(socketState?.connected);
 
   const { data, isLoading, isError, refetch } = useGetGuestOrderByIdQuery(id, {
-    pollingInterval: 5000,
+    pollingInterval: connected ? 60000 : 5000,
+    refetchOnFocus: true,
+    refetchOnReconnect: true,
   });
 
   const order = data?.order;
@@ -47,13 +53,16 @@ function OrderTracking() {
 
   return (
     <div className="space-y-4">
-      <Link
-        to="/orders"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"
-      >
-        <ArrowLeft size={16} />
-        My Orders
-      </Link>
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          to="/orders"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900"
+        >
+          <ArrowLeft size={16} />
+          My Orders
+        </Link>
+        <SocketStatus className="text-gray-700" />
+      </div>
 
       <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-5">
         <div className="flex items-start justify-between gap-3 pb-4 border-b border-gray-100">
