@@ -154,6 +154,21 @@ const createOrder = async (req, res, next) => {
         });
       }
 
+      const existingBill = await db.bills.findOne({
+        where: {
+          restaurantId,
+          sessionId,
+        },
+        transaction,
+      });
+
+      if (existingBill) {
+        throw Object.assign(
+          new Error("Billing has started. New orders are not allowed."),
+          { status: 409 }
+        );
+      }
+
       const existingOrder = await Order.findOne({
         where: {
           sessionId,

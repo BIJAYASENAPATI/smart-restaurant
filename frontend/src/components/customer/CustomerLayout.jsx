@@ -128,15 +128,17 @@ function CustomerLayout() {
             <span>Service</span>
           </NavLink>
 
-          <button
-            type="button"
-            disabled
-            title="Coming in Phase 11"
-            className="flex flex-col items-center justify-center gap-1 text-xs font-medium text-gray-300 cursor-not-allowed"
+          <NavLink
+            to="/bill"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-1 text-xs font-medium ${
+                isActive ? "text-orange-600" : "text-gray-500"
+              }`
+            }
           >
             <Receipt size={19} />
             <span>Bill</span>
-          </button>
+          </NavLink>
         </div>
       </nav>
     </div>
