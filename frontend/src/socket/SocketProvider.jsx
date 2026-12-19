@@ -42,6 +42,7 @@ function SocketProvider({
           "Table",
           "Session",
           "WaiterRequest",
+          "Bill",
         ])
       );
     };
@@ -98,6 +99,10 @@ function SocketProvider({
       dispatch(baseApi.util.invalidateTags(["WaiterRequest"]));
     };
 
+    const handleBillUpdate = () => {
+      dispatch(baseApi.util.invalidateTags(["Bill"]));
+    };
+
     const orderEvents = [
       "order:created",
       "order:confirmed",
@@ -113,6 +118,8 @@ function SocketProvider({
       "waiter:cancelled",
     ];
 
+    const billingEvents = ["bill:generated", "bill:split", "bill:updated"];
+
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);
     socket.on("connect_error", handleError);
@@ -123,6 +130,10 @@ function SocketProvider({
 
     waiterEvents.forEach((event) => {
       socket.on(event, handleWaiterRequestUpdate);
+    });
+
+    billingEvents.forEach((event) => {
+      socket.on(event, handleBillUpdate);
     });
 
     socket.on("table:updated", handleTableUpdate);
@@ -147,6 +158,10 @@ function SocketProvider({
 
       waiterEvents.forEach((event) => {
         socket.off(event, handleWaiterRequestUpdate);
+      });
+
+      billingEvents.forEach((event) => {
+        socket.off(event, handleBillUpdate);
       });
 
       socket.off("table:updated", handleTableUpdate);

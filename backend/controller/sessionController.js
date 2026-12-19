@@ -292,6 +292,38 @@ const closeSession = async (req, res, next) => {
         );
       }
 
+      const validOrderCount = await db.orders.count({
+        where: {
+          sessionId: session.id,
+          restaurantId,
+          orderStatus: { [Op.ne]: "cancelled" },
+        },
+        transaction,
+      });
+
+      const bill = await db.bills.findOne({
+        where: {
+          sessionId: session.id,
+          restaurantId,
+        },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+
+      if (validOrderCount > 0 && !bill) {
+        throw Object.assign(
+          new Error("Generate the final bill before closing the session"),
+          { status: 409 }
+        );
+      }
+
+      if (bill && Number(bill.remainingAmount) > 0) {
+        throw Object.assign(
+          new Error("Complete the bill payment before closing the session"),
+          { status: 409 }
+        );
+      }
+
       await session.update(
         {
           status: "closed",

@@ -20,6 +20,16 @@ const getRequestUrl = (args) =>
   typeof args === "string" ? args : args?.url || "";
 
 const baseQueryWithReauth = async (args, api, extraOptions) => {
+  if (extraOptions?.guestOrStaffAuth) {
+    const guestToken = api.getState().session?.guestToken;
+    if (guestToken) {
+      const request = typeof args === "string" ? { url: args } : args;
+      const headers = new Headers(request.headers);
+      headers.set("Authorization", `Bearer ${guestToken}`);
+      return rawBaseQuery({ ...request, headers }, api, extraOptions);
+    }
+  }
+
   if (extraOptions?.guestAuth) {
     const guestToken = api.getState().session?.guestToken;
     const request = typeof args === "string" ? { url: args } : args;
@@ -91,6 +101,7 @@ export const baseApi = createApi({
     "Order",
     "Kitchen",
     "WaiterRequest",
+    "Bill",
   ],
   endpoints: () => ({}),
 });

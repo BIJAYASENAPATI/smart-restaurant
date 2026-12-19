@@ -5,6 +5,7 @@ import {
   useAcceptWaiterRequestMutation,
   useResolveWaiterRequestMutation,
 } from "../../redux/api/waiterRequestApi";
+import { useGenerateBillMutation } from "../../redux/api/billApi";
 import { useSocket } from "../../socket/SocketProvider";
 
 const getWaitingMinutes = (requestedAt) => {
@@ -53,6 +54,8 @@ function ServiceRequests() {
     useAcceptWaiterRequestMutation();
   const [resolveRequest, { isLoading: resolving }] =
     useResolveWaiterRequestMutation();
+  const [generateBill, { isLoading: generatingBill }] =
+    useGenerateBillMutation();
 
   const requests = data?.data || [];
 
@@ -72,6 +75,19 @@ function ServiceRequests() {
       await resolveRequest(id).unwrap();
     } catch (error) {
       setErrorMessage(error?.data?.message || "Unable to resolve request");
+      refetch();
+    }
+  };
+
+  const handleGenerateAndResolve = async (request) => {
+    setErrorMessage("");
+    try {
+      await generateBill({ sessionId: request.sessionId }).unwrap();
+      await resolveRequest(request.id).unwrap();
+    } catch (error) {
+      setErrorMessage(
+        error?.data?.message || "Unable to generate bill for this session"
+      );
       refetch();
     }
   };
@@ -182,14 +198,29 @@ function ServiceRequests() {
 
               {request.status === "accepted" &&
                 String(request.assignedWaiter) === String(user?.id) && (
-                  <button
-                    type="button"
-                    onClick={() => handleResolve(request.id)}
-                    disabled={resolving}
-                    className="w-full rounded-xl bg-green-600 hover:bg-green-700 p-3 text-sm font-semibold text-white disabled:opacity-50"
-                  >
-                    Mark Resolved
-                  </button>
+                  <div className="space-y-2">
+                    {request.requestType === "request_bill" && (
+                      <button
+                        type="button"
+                        onClick={() => handleGenerateAndResolve(request)}
+                        disabled={generatingBill || resolving}
+                        className="w-full rounded-xl bg-orange-600 hover:bg-orange-700 p-3 text-sm font-semibold text-white disabled:opacity-50"
+                      >
+                        {generatingBill
+                          ? "Generating Bill..."
+                          : "Generate Final Bill & Resolve"}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => handleResolve(request.id)}
+                      disabled={resolving || generatingBill}
+                      className="w-full rounded-xl bg-green-600 hover:bg-green-700 p-3 text-sm font-semibold text-white disabled:opacity-50"
+                    >
+                      Mark Resolved
+                    </button>
+                  </div>
                 )}
 
               {request.status === "resolved" && (

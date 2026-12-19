@@ -18,6 +18,8 @@ import Cart from "./pages/customer/Cart";
 import MyOrders from "./pages/customer/MyOrders";
 import OrderTracking from "./pages/customer/OrderTracking";
 import MyRequests from "./pages/customer/MyRequests";
+import Bill from "./pages/customer/Bill";
+import SplitBill from "./pages/customer/SplitBill";
 import SessionEnded from "./pages/customer/SessionEnded";
 
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -32,7 +34,8 @@ import Categories from "./pages/admin/Categories";
 import OrderManagement from "./pages/admin/OrderManagement";
 import Kitchen from "./pages/admin/Kitchen";
 import StaffManagement from "./pages/admin/StaffManagement";
-import BillingPayments from "./pages/admin/BillingPayments";
+import BillingHome from "./pages/admin/BillingHome";
+import BillDetails from "./pages/admin/BillDetails";
 import Reports from "./pages/admin/Reports";
 import RestaurantSettings from "./pages/admin/RestaurantSettings";
 
@@ -73,6 +76,8 @@ function App() {
           <Route path="/orders" element={<MyOrders />} />
           <Route path="/orders/:id" element={<OrderTracking />} />
           <Route path="/my-requests" element={<MyRequests />} />
+          <Route path="/bill" element={<Bill />} />
+          <Route path="/bill/split" element={<SplitBill />} />
         </Route>
       </Route>
 
@@ -102,7 +107,8 @@ function App() {
 
           <Route path="staff" element={<StaffManagement />} />
 
-          <Route path="billing" element={<BillingPayments />} />
+          <Route path="billing" element={<BillingHome />} />
+          <Route path="billing/:id" element={<BillDetails />} />
 
           <Route path="reports" element={<Reports />} />
 
