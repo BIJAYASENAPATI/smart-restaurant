@@ -15,6 +15,7 @@ const customerMenuRouter = require("./router/customerMenuRouter");
 const orderRouter = require("./router/orderRouter");
 const kitchenRouter = require("./router/kitchenRouter");
 const waiterRequestRouter = require("./router/waiterRequestRouter");
+const billRouter = require("./router/billRouter");
 
 const app = express();
 const server = http.createServer(app);
@@ -59,6 +60,7 @@ app.use("/api/customer", customerMenuRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/kitchen", kitchenRouter);
 app.use("/api/waiter-requests", waiterRequestRouter);
+app.use("/api/bills", billRouter);
 
 // Global error handler
 app.use((error, req, res, next) => {

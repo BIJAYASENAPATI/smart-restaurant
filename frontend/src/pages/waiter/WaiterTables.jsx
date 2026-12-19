@@ -1,7 +1,12 @@
-import { Armchair, BellRing, Users, ShoppingBag } from "lucide-react";
+import { useState } from "react";
+import { Armchair, BellRing, Users, ShoppingBag, Receipt } from "lucide-react";
 import { useGetAllTablesQuery } from "../../redux/api/tableApi";
 import { useGetAllWaiterRequestsQuery } from "../../redux/api/waiterRequestApi";
 import { useGetAllOrdersQuery } from "../../redux/api/orderApi";
+import {
+  useGenerateBillMutation,
+  useGetAllBillsQuery,
+} from "../../redux/api/billApi";
 import { useSocket } from "../../socket/SocketProvider";
 
 const STATUS_STYLES = {
@@ -12,6 +17,7 @@ const STATUS_STYLES = {
 };
 
 function WaiterTables() {
+  const [billError, setBillError] = useState("");
   const socketState = useSocket();
   const connected = Boolean(socketState?.connected);
 
@@ -32,9 +38,28 @@ function WaiterTables() {
     pollingInterval: connected ? 60000 : 5000,
   });
 
+  const { data: billsData } = useGetAllBillsQuery("all", {
+    pollingInterval: connected ? 60000 : 5000,
+  });
+
+  const [generateBill, { isLoading: isGeneratingBill }] =
+    useGenerateBillMutation();
+
   const tables = tablesData?.tables || [];
   const requests = requestsData?.data || [];
   const orders = ordersData?.orders || [];
+  const bills = billsData?.data || [];
+
+  const billBySession = new Map(bills.map((b) => [b.sessionId, b]));
+
+  const handleGenerateBill = async (sessionId) => {
+    setBillError("");
+    try {
+      await generateBill({ sessionId }).unwrap();
+    } catch (error) {
+      setBillError(error?.data?.message || "Unable to generate bill");
+    }
+  };
 
   const activeRequestsByTable = requests.reduce((acc, req) => {
     if (["pending", "accepted"].includes(req.status)) {
@@ -89,12 +114,19 @@ function WaiterTables() {
         </div>
       </div>
 
+      {billError && (
+        <p className="text-sm font-medium text-red-600">{billError}</p>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {tables.map((table) => {
           const activeSession = table.sessions?.[0];
           const guestCount = activeSession?.guests?.length || 0;
           const requestCount = activeRequestsByTable[table.id] || 0;
           const orderCount = activeOrdersByTable[table.id] || 0;
+          const sessionBill = activeSession
+            ? billBySession.get(activeSession.id)
+            : null;
 
           return (
             <div
@@ -153,6 +185,27 @@ function WaiterTables() {
                   </span>
                 )}
               </div>
+
+              {activeSession && (
+                <div className="pt-2 border-t border-gray-100">
+                  {sessionBill ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-green-600">
+                      <Receipt size={14} />
+                      Bill Generated ({sessionBill.billNumber})
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isGeneratingBill}
+                      onClick={() => handleGenerateBill(activeSession.id)}
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold disabled:opacity-50"
+                    >
+                      <Receipt size={14} />
+                      Generate Final Bill
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}
